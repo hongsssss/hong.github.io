@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>㈜우진지앤에스 자산관리 시스템</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+        body { font-family: 'Pretendard', sans-serif; }
+        
+        .pastel-bg {
+            background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 50%, #fbc2eb 100%);
+            min-height: 100vh;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 30px 0 rgba(31, 38, 135, 0.15);
+            transition: all 0.2s ease;
+        }
+
+        .glass-header {
+            background: rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 4px 20px 0 rgba(31, 38, 135, 0.1);
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-left: 1px solid rgba(255, 255, 255, 0.6);
+        }
+
+        .glass-input {
+            background: rgba(255, 255, 255, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(8px);
+        }
+        .glass-input:focus {
+            background: rgba(255, 255, 255, 0.8);
+            border-color: #3b82f6;
+        }
+
+        .duo-btn-blue {
+            background-color: #3b82f6;
+            border-bottom: 4px solid #1d4ed8;
+            border-radius: 1rem;
+            transition: all 0.1s ease;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        .duo-btn-blue:hover { background-color: #60a5fa; }
+        .duo-btn-blue:active { transform: translateY(3px); border-bottom-width: 1px; }
+
+        .duo-btn-green {
+            background-color: #10b981;
+            border-bottom: 4px solid #047857;
+            border-radius: 0.75rem;
+            transition: all 0.1s ease;
+        }
+        .duo-btn-green:active { transform: translateY(2px); border-bottom-width: 1px; }
+
+        .duo-btn-red {
+            background-color: #ef4444;
+            border-bottom: 4px solid #b91c1c;
+            border-radius: 0.75rem;
+            transition: all 0.1s ease;
+        }
+        .duo-btn-red:active { transform: translateY(2px); border-bottom-width: 1px; }
+
+        /* 강아지 둥실둥실 애니메이션 */
+        @keyframes floatDog {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-12px) rotate(-3deg); }
+        }
+        .animate-dog {
+            animation: floatDog 1.2s ease-in-out infinite;
+        }
+
+        /* 점 3개 퐁퐁퐁 바운스 애니메이션 */
+        @keyframes bounceDot {
+            0%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-8px); }
+        }
+        .dot-1 { animation: bounceDot 1.4s infinite ease-in-out both; animation-delay: -0.32s; }
+        .dot-2 { animation: bounceDot 1.4s infinite ease-in-out both; animation-delay: -0.16s; }
+        .dot-3 { animation: bounceDot 1.4s infinite ease-in-out both; }
+
+        /* 관리자 추가 폼 부드러운 슬라이드-다운 애니메이션 (0.6초) */
+        .collapsible-form {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.6s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.5s ease;
+            opacity: 0;
+        }
+        .collapsible-form.open {
+            max-height: 350px;
+            opacity: 1;
+        }
+
+        /* 관리자 환경설정 모달 페이드인/아웃 + 스케일 */
+        #adminModalBackdrop {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        #adminModalBackdrop.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        #adminModalBackdrop .glass-card {
+            transform: scale(0.95);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        #adminModalBackdrop.show .glass-card {
+            transform: scale(1);
+        }
+
+        /* 자산 상세 정보 모달 페이드인/아웃 + 스케일 */
+        #detailModalBackdrop {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        #detailModalBackdrop.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        #detailModalBackdrop .glass-card {
+            transform: scale(0.95);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        #detailModalBackdrop.show .glass-card {
+            transform: scale(1);
+        }
+
+        #slidePanel { transform: translateX(100%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        #slidePanel.open { transform: translateX(0); }
+        #menuPanel { transform: translateX(-100%); transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        #menuPanel.open { transform: translateX(0); }
+        
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.2); border-radius: 4px; }
+    </style>
+</head>
+<body class="pastel-bg text-zinc-800 min-h-screen flex flex-col overflow-x-hidden selection:bg-blue-500 selection:text-white" onclick="closeAllCustomDropdowns(event)">
+
+    <!-- 🔒 로그인 화면 오버레이 -->
+    <div id="loginScreen" class="fixed inset-0 pastel-bg z-[200] flex items-center justify-center p-4">
+        <div class="glass-card bg-white/70 w-full max-w-md p-8 shadow-2xl flex flex-col items-center">
+            <div class="w-16 h-16 rounded-2xl bg-blue-600 text-white font-black text-2xl flex items-center justify-center shadow-md mb-4">WJ</div>
+            <h2 class="text-2xl font-black text-zinc-900 mb-1">㈜우진지앤에스</h2>
+            <p class="text-xs text-zinc-500 mb-8 font-medium">사내 자산 관리 시스템</p>
+            
+            <form onsubmit="handleLogin(event)" class="w-full space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-zinc-600 mb-1 uppercase">관리자 아이디</label>
+                    <input type="text" id="loginId" placeholder="아이디 입력" required class="w-full glass-input p-3.5 rounded-2xl text-sm outline-none font-medium pl-4 shadow-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-zinc-600 mb-1 uppercase">비밀번호</label>
+                    <input type="password" id="loginPw" placeholder="비밀번호 입력" required class="w-full glass-input p-3.5 rounded-2xl text-sm outline-none font-medium pl-4 shadow-sm">
+                </div>
+                <div id="loginError" class="text-red-500 text-xs font-bold text-center hidden">아이디 또는 비밀번호가 올바르지 않습니다.</div>
+                <button type="submit" class="w-full duo-btn-blue py-3.5 text-white font-extrabold text-sm shadow-md mt-2">로그인</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 로딩 오버레이 (강아지 + 점 3개 바운스 효과) -->
+    <div id="globalLoader" class="fixed inset-0 bg-white/40 backdrop-blur-md hidden z-[100] flex flex-col items-center justify-center gap-5 transition-opacity">
+        <div class="relative flex items-center justify-center">
+            <div class="absolute w-24 h-24 bg-blue-400/30 rounded-full blur-xl animate-pulse"></div>
+            <div class="text-6xl animate-dog select-none">🐶</div>
+        </div>
+        <div class="flex flex-col items-center gap-2">
+            <p id="loaderText" class="text-zinc-800 font-extrabold text-lg tracking-wide">처리 중입니다.</p>
+            <!-- 퐁퐁퐁 움직이는 점 3개 -->
+            <div class="flex items-center gap-1.5 mt-1">
+                <div class="w-2 h-2 rounded-full bg-blue-600 dot-1"></div>
+                <div class="w-2 h-2 rounded-full bg-blue-600 dot-2"></div>
+                <div class="w-2 h-2 rounded-full bg-blue-600 dot-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ⚙️ 관리자 환경설정 모달 (슈퍼관리자 전용) -->
+    <div id="adminModalBackdrop" class="fixed inset-0 bg-black/30 backdrop-blur-sm hidden z-[70] flex items-center justify-center transition-opacity p-4" onclick="closeAdminModal()">
+        <div class="glass-card bg-white/95 w-full max-w-lg max-h-[90vh] overflow-y-auto p-8 shadow-2xl relative" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center pb-4 border-b border-zinc-200 mb-6">
+                <div>
+                    <span class="px-3 py-1 bg-purple-600 text-white text-xs font-bold rounded-full">SUPER ADMIN</span>
+                    <h2 class="text-xl font-black text-zinc-900 mt-1">관리자 환경설정</h2>
+                </div>
+                <button onclick="closeAdminModal()" class="w-9 h-9 rounded-xl bg-zinc-200 hover:bg-zinc-300 text-zinc-700 font-bold flex items-center justify-center text-lg">✕</button>
+            </div>
+
+            <!-- 1. 관리자 추가 섹션 -->
+            <div class="bg-white/60 p-5 rounded-2xl border border-white mb-6 shadow-sm">
+                <div id="addAdminToggleBtn">
+                    <button onclick="toggleAddAdminForm()" class="w-full py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-sm rounded-xl shadow transition flex items-center justify-center gap-2">
+                        <span>+ 관리자 추가</span>
+                    </button>
+                </div>
+                
+                <div id="addAdminFormWrapper" class="collapsible-form">
+                    <form id="addAdminForm" onsubmit="addNewAdmin(event)" class="space-y-3 pt-2">
+                        <div class="flex justify-between items-center mb-1">
+                            <h3 class="text-sm font-black text-zinc-800">➕ 관리자 추가</h3>
+                            <button type="button" onclick="toggleAddAdminForm()" class="text-xs text-zinc-500 hover:text-zinc-800 font-bold">취소</button>
+                        </div>
+                        <div>
+                            <input type="text" id="newAdminId" placeholder="관리자 아이디 입력" class="w-full glass-input p-3 rounded-xl text-sm outline-none font-medium pl-4">
+                        </div>
+                        <div>
+                            <input type="password" id="newAdminPw" placeholder="비밀번호 (영문, 숫자, 특수문자 조합)" class="w-full glass-input p-3 rounded-xl text-sm outline-none font-medium pl-4">
+                        </div>
+                        <div>
+                            <input type="password" id="newAdminPwConfirm" placeholder="비밀번호 확인" class="w-full glass-input p-3 rounded-xl text-sm outline-none font-medium pl-4">
+                        </div>
+                        <p class="text-[11px] text-zinc-500 pl-1">※ 영문, 숫자, 특수문자를 모두 포함해야 합니다.</p>
+                        <button type="submit" class="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl shadow transition mt-1">등록하기</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 2. 관리자 목록 섹션 -->
+            <div class="bg-white/60 p-5 rounded-2xl border border-white shadow-sm">
+                <h3 class="text-sm font-black text-zinc-800 mb-3">👥 관리자 목록</h3>
+                <div id="adminListContainer" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🔍 자산 상세 정보 모달 -->
+    <div id="detailModalBackdrop" class="fixed inset-0 bg-black/30 backdrop-blur-sm hidden z-[60] flex items-center justify-center transition-opacity p-4" onclick="closeDetailModal()">
+        <div class="glass-card bg-white/90 w-full max-w-2xl max-h-[90vh] overflow-y-auto p-8 shadow-2xl relative" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center pb-4 border-b border-zinc-200 mb-6">
+                <div>
+                    <span id="detailAssetTypeBadge" class="px-3 py-1 bg-blue-500 text-white text-xs font-bold rounded-full"></span>
+                    <h2 id="detailModalTitle" class="text-2xl font-black text-zinc-900 mt-1">자산 상세 정보</h2>
+                </div>
+                <button onclick="closeDetailModal()" class="w-9 h-9 rounded-xl bg-zinc-200 hover:bg-zinc-300 text-zinc-700 font-bold flex items-center justify-center text-lg">✕</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                <div class="bg-white/60 p-4 rounded-2xl border border-white"><strong class="text-zinc-500 block text-xs mb-1">등록일시</strong> <span id="d_timestamp" class="font-semibold text-zinc-800"></span></div>
+                <div class="bg-white/60 p-4 rounded-2xl border border-white"><strong class="text-zinc-500 block text-xs mb-1">자산번호</strong> <span id="d_assetNo" class="font-bold text-blue-600"></span></div>
+                <div class="bg-white/60 p-4 rounded-2xl border border-white"><strong class="text-zinc-500 block text-xs mb-1">제조사 / 모델명</strong> <span id="d_model" class="font-semibold text-zinc-800"></span></div>
+                <div class="bg-white/60 p-4 rounded-2xl border border-white"><strong class="text-zinc-500 block text-xs mb-1">시리얼 번호</strong> <span id="d_serialNo" class="font-semibold text-zinc-800"></span></div>
+                <div id="d_hddBox" class="bg-white/60 p-4 rounded-2xl border border-white hidden"><strong class="text-zinc-500 block text-xs mb-1">HDD 시리얼</strong> <span id="d_hddSerial" class="font-semibold text-zinc-800"></span></div>
+                <div id="d_ssdBox" class="bg-white/60 p-4 rounded-2xl border border-white hidden"><strong class="text-zinc-500 block text-xs mb-1">SSD 시리얼</strong> <span id="d_ssdSerial" class="font-semibold text-zinc-800"></span></div>
+                <div class="bg-white/60 p-4 rounded-2xl border border-white"><strong class="text-zinc-500 block text-xs mb-1">사용자</strong> <span id="d_userName" class="font-semibold text-zinc-800"></span></div>
+                <div class="bg-white/60 p-4 rounded-2xl border border-white"><strong class="text-zinc-500 block text-xs mb-1">사용장소</strong> <span id="d_location" class="font-semibold text-zinc-800"></span></div>
+                <div class="bg-white/60 p-4 rounded-2xl border border-white"><strong class="text-zinc-500 block text-xs mb-1">프로젝트명</strong> <span id="d_project" class="font-semibold text-zinc-800"></span></div>
+                <div class="bg-white/60 p-4 rounded-2xl border border-white"><strong class="text-zinc-500 block text-xs mb-1">상태</strong> <span id="d_status" class="font-semibold text-zinc-800"></span></div>
+                <div class="bg-white/60 p-4 rounded-2xl border border-white"><strong class="text-zinc-500 block text-xs mb-1">발주담당자</strong> <span id="d_manager" class="font-semibold text-zinc-800"></span></div>
+                <div class="bg-white/60 p-4 rounded-2xl border border-white"><strong class="text-zinc-500 block text-xs mb-1">구입일자 / 구입처</strong> <span id="d_purchase" class="font-semibold text-zinc-800"></span></div>
+                <div class="bg-white/60 p-4 rounded-2xl border border-white"><strong class="text-zinc-500 block text-xs mb-1">취득가액 / 결제방법</strong> <span id="d_price" class="font-semibold text-zinc-800"></span></div>
+                <div class="bg-white/60 p-4 rounded-2xl border border-white md:col-span-2"><strong class="text-zinc-500 block text-xs mb-1">비고</strong> <span id="d_note" class="font-semibold text-zinc-800"></span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 헤더 -->
+    <header class="glass-header px-8 py-5 flex flex-col xl:flex-row justify-between items-center gap-4 z-30 sticky top-0">
+        <div class="flex items-center gap-4 w-full xl:w-auto justify-between xl:justify-start">
+            <div class="flex items-center gap-3">
+                <button onclick="toggleMenu()" class="w-11 h-11 flex items-center justify-center bg-white/60 border-b-4 border-white/80 rounded-2xl hover:bg-white text-xl transition active:translate-y-1 active:border-b-0 focus:outline-none shadow-sm">☰</button>
+                <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-blue-600 text-white font-bold text-xs flex items-center justify-center shadow-sm">WJ</span>
+                    <h1 id="pageTitle" class="text-lg font-black tracking-wide text-zinc-800 whitespace-nowrap">전체 자산 목록</h1>
+                </div>
+            </div>
+            <div class="flex items-center gap-3 xl:hidden">
+                <span id="mobileAdminBadge" class="text-xs font-bold text-zinc-600 bg-white/50 px-3 py-1.5 rounded-xl"></span>
+                <button onclick="handleLogout()" class="px-3.5 py-2.5 rounded-xl bg-white/60 hover:bg-white text-xs font-bold text-zinc-700 shadow-sm">로그아웃</button>
+                <button onclick="openPanel('add')" class="duo-btn-blue px-4 py-2.5 text-white font-extrabold text-xs shadow-md">+ 추가</button>
+            </div>
+        </div>
+
+        <div class="w-full xl:w-auto flex flex-col sm:flex-row items-center gap-3 justify-end">
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+                <div class="relative inline-block text-left" id="custom-searchField">
+                    <button type="button" onclick="toggleCustomDropdown('searchField', event)" class="glass-input px-4 py-2.5 rounded-2xl text-sm text-zinc-700 outline-none font-medium flex items-center justify-between gap-3 min-w-[130px] shadow-sm">
+                        <span id="label-searchField">전체 항목</span>
+                        <span class="arrow text-xs text-zinc-500 transition-transform duration-200">▼</span>
+                    </button>
+                    <div id="dropdown-searchField" class="hidden absolute left-0 mt-2 w-full bg-white/90 backdrop-blur-xl border border-white/80 rounded-2xl shadow-2xl z-50 overflow-hidden transition-all duration-200">
+                        <div class="py-1">
+                            <div onclick="selectCustomOption('searchField', 'all', '전체 항목')" class="px-4 py-2 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">전체 항목</div>
+                            <div onclick="selectCustomOption('searchField', 'assetNo', '자산번호')" class="px-4 py-2 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">자산번호</div>
+                            <div onclick="selectCustomOption('searchField', 'modelName', '모델명')" class="px-4 py-2 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">모델명</div>
+                            <div onclick="selectCustomOption('searchField', 'userName', '사용자')" class="px-4 py-2 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">사용자</div>
+                            <div onclick="selectCustomOption('searchField', 'manufacturer', '제조사')" class="px-4 py-2 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">제조사</div>
+                            <div onclick="selectCustomOption('searchField', 'serialNo', '시리얼번호')" class="px-4 py-2 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">시리얼번호</div>
+                        </div>
+                    </div>
+                    <input type="hidden" id="searchField" value="all">
+                </div>
+                <div class="relative flex-1 sm:w-64">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-zinc-400">🔍</span>
+                    <input type="text" id="searchInput" oninput="handleSearch()" placeholder="검색어 입력..." class="w-full glass-input pl-11 pr-4 py-2.5 rounded-2xl text-sm text-zinc-800 placeholder-zinc-400 outline-none font-medium transition shadow-sm">
+                </div>
+            </div>
+
+            <div class="hidden xl:flex items-center gap-3 ml-2">
+                <span id="desktopAdminBadge" class="text-xs font-bold text-zinc-700 bg-white/60 border border-white px-4 py-2 rounded-2xl shadow-sm"></span>
+                <button onclick="handleLogout()" class="px-4 py-2.5 rounded-2xl bg-white/60 hover:bg-white text-xs font-bold text-zinc-700 shadow-sm transition">로그아웃</button>
+                <button onclick="openPanel('add')" class="duo-btn-blue px-6 py-3 text-white font-extrabold text-sm shadow-md items-center gap-2 whitespace-nowrap">
+                    <span>+ 자산 추가</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 좌측 사이드 메뉴 -->
+    <div id="menuBackdrop" class="fixed inset-0 bg-black/20 backdrop-blur-sm hidden z-40 transition-opacity" onclick="toggleMenu()"></div>
+    <div id="menuPanel" class="fixed top-0 left-0 h-full w-80 bg-white/80 backdrop-blur-2xl border-r border-white/60 shadow-2xl z-50 flex flex-col p-6">
+        <div class="flex justify-between items-center mb-6 pb-4 border-b border-zinc-200">
+            <h2 class="text-lg font-black text-blue-600">🧭 자산 네비게이터</h2>
+            <button onclick="toggleMenu()" class="w-8 h-8 rounded-xl bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center font-bold text-zinc-500">✕</button>
+        </div>
+        <ul class="space-y-3 flex-1 overflow-y-auto pr-1">
+            <li>
+                <button onclick="filterAsset('ALL')" class="w-full text-left px-5 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-500 border-b-4 border-blue-800 text-sm font-extrabold text-white transition flex items-center gap-3 shadow-md active:translate-y-1 active:border-b-0">
+                    <span class="text-base">🏠</span> 홈 (전체 자산)
+                </button>
+            </li>
+            <li class="pt-4 pb-1 text-xs text-zinc-500 font-extrabold px-2 tracking-wider">카테고리별 보기</li>
+            <li><button onclick="filterAsset('모니터')" class="w-full text-left px-5 py-3 rounded-2xl hover:bg-white/60 border border-transparent hover:border-zinc-200 text-sm font-medium text-zinc-700 transition">🖥️ 모니터 (MN)</button></li>
+            <li><button onclick="filterAsset('데스크탑')" class="w-full text-left px-5 py-3 rounded-2xl hover:bg-white/60 border border-transparent hover:border-zinc-200 text-sm font-medium text-zinc-700 transition">💻 데스크탑 (DT)</button></li>
+            <li><button onclick="filterAsset('노트북')" class="w-full text-left px-5 py-3 rounded-2xl hover:bg-white/60 border border-transparent hover:border-zinc-200 text-sm font-medium text-zinc-700 transition">💻 노트북 (NT)</button></li>
+            <li><button onclick="filterAsset('외장하드')" class="w-full text-left px-5 py-3 rounded-2xl hover:bg-white/60 border border-transparent hover:border-zinc-200 text-sm font-medium text-zinc-700 transition">💾 외장하드 (EH)</button></li>
+            <li><button onclick="filterAsset('NAS')" class="w-full text-left px-5 py-3 rounded-2xl hover:bg-white/60 border border-transparent hover:border-zinc-200 text-sm font-medium text-zinc-700 transition">🗄️ NAS (NA)</button></li>
+            <li><button onclick="filterAsset('서버')" class="w-full text-left px-5 py-3 rounded-2xl hover:bg-white/60 border border-transparent hover:border-zinc-200 text-sm font-medium text-zinc-700 transition">🖥️ 서버 (SV)</button></li>
+            <li><button onclick="filterAsset('기타')" class="w-full text-left px-5 py-3 rounded-2xl hover:bg-white/60 border border-transparent hover:border-zinc-200 text-sm font-medium text-zinc-700 transition">📦 기타 (ET)</button></li>
+            
+            <li id="adminConfigMenu" class="hidden pt-4 border-t border-zinc-200 mt-4">
+                <button onclick="openAdminModal()" class="w-full text-left px-5 py-3 rounded-2xl bg-purple-600 hover:bg-purple-500 text-sm font-extrabold text-white transition flex items-center gap-3 shadow-md">
+                    <span>⚙️ 관리자 환경설정</span>
+                </button>
+            </li>
+        </ul>
+        <div class="pt-4 border-t border-zinc-200 mt-4 xl:hidden">
+            <button onclick="handleLogout()" class="w-full py-3 rounded-2xl bg-zinc-200/80 text-xs font-bold text-zinc-700">로그아웃</button>
+        </div>
+    </div>
+
+    <!-- 메인 화면 -->
+    <main class="flex-1 p-8 overflow-x-auto">
+        <div id="loading" class="text-center text-zinc-600 py-24 text-base font-semibold flex flex-col items-center gap-3">
+            <div class="text-4xl animate-dog">🐶</div>
+            <span>데이터를 불러오는 중입니다.</span>
+        </div>
+        
+        <div id="tableContainer" class="hidden glass-card overflow-hidden shadow-2xl">
+            <table class="w-full border-collapse text-sm">
+                <thead>
+                    <tr class="bg-white/30 border-b border-white/40 text-zinc-700 text-sm uppercase tracking-wider font-extrabold text-center">
+                        <th class="p-4">등록일시</th>
+                        <th class="p-4">자산번호</th>
+                        <th class="p-4">자산종류</th>
+                        <th class="p-4">제조사</th>
+                        <th class="p-4">모델명</th>
+                        <th class="p-4">시리얼번호</th>
+                        <th class="p-4">HDD</th>
+                        <th class="p-4">SSD</th>
+                        <th class="p-4">사용자</th>
+                        <th class="p-4">사용장소</th>
+                        <th class="p-4">프로젝트</th>
+                        <th class="p-4">상태</th>
+                        <th class="p-4">비고</th>
+                        <th class="p-4">담당자</th>
+                        <th class="p-4">구입일자</th>
+                        <th class="p-4">취득가액</th>
+                        <th class="p-4">구입처</th>
+                        <th class="p-4">결제방법</th>
+                        <th class="p-4">관리</th>
+                    </tr>
+                </thead>
+                <tbody id="assetTableBody" class="divide-y divide-white/20 text-zinc-700 font-medium text-center"></tbody>
+            </table>
+        </div>
+        <div id="emptyView" class="hidden text-center text-zinc-500 py-24 text-base font-medium flex flex-col items-center gap-3">
+            <div class="text-4xl">📭</div>
+            <span>검색 결과가 없거나 등록된 자산이 없습니다.</span>
+        </div>
+    </main>
+
+    <!-- 우측 슬라이드 패널 -->
+    <div id="backdrop" class="fixed inset-0 bg-black/20 backdrop-blur-sm hidden z-40 transition-opacity" onclick="tryClosePanel()"></div>
+    <div id="slidePanel" class="fixed top-0 right-0 h-full w-full max-w-lg glass-panel shadow-2xl z-50 flex flex-col">
+        <div class="flex justify-between items-center px-8 py-5 border-b border-zinc-200 bg-white/40">
+            <h2 id="panelTitle" class="text-xl font-black text-blue-600">✨ 새로운 자산 등록</h2>
+            <button onclick="tryClosePanel()" class="w-9 h-9 rounded-xl bg-zinc-200/60 hover:bg-zinc-200 text-zinc-600 font-bold flex items-center justify-center text-lg">✕</button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-8 space-y-6">
+            <form id="assetForm" class="space-y-5">
+                <div>
+                    <label class="block text-xs font-bold text-zinc-500 mb-2 uppercase">자산종류</label>
+                    <div class="relative w-full" id="custom-assetType">
+                        <button type="button" onclick="toggleCustomDropdown('assetType', event)" class="w-full glass-input p-3 rounded-2xl text-sm text-zinc-700 outline-none font-medium flex items-center justify-between shadow-sm">
+                            <span id="label-assetType">선택하세요</span>
+                            <span class="arrow text-xs text-zinc-500 transition-transform duration-200">▼</span>
+                        </button>
+                        <div id="dropdown-assetType" class="hidden absolute left-0 mt-2 w-full bg-white/95 backdrop-blur-2xl border border-zinc-200 rounded-2xl shadow-2xl z-50 overflow-hidden">
+                            <div class="py-1">
+                                <div onclick="selectCustomOption('assetType', '모니터', '모니터'); updateAssetCode();" class="px-4 py-2.5 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">모니터</div>
+                                <div onclick="selectCustomOption('assetType', '데스크탑', '데스크탑'); updateAssetCode();" class="px-4 py-2.5 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">데스크탑</div>
+                                <div onclick="selectCustomOption('assetType', '노트북', '노트북'); updateAssetCode();" class="px-4 py-2.5 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">노트북</div>
+                                <div onclick="selectCustomOption('assetType', '외장하드', '외장하드'); updateAssetCode();" class="px-4 py-2.5 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">외장하드</div>
+                                <div onclick="selectCustomOption('assetType', 'NAS', 'NAS'); updateAssetCode();" class="px-4 py-2.5 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">NAS</div>
+                                <div onclick="selectCustomOption('assetType', '서버', '서버'); updateAssetCode();" class="px-4 py-2.5 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">서버</div>
+                                <div onclick="selectCustomOption('assetType', '기타', '기타'); updateAssetCode();" class="px-4 py-2.5 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">기타</div>
+                            </div>
+                        </div>
+                        <input type="hidden" id="assetType" value="">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-zinc-500 mb-2 uppercase">자산번호</label>
+                    <input type="text" id="assetCode" readonly placeholder="종류 선택 시 자동 생성" class="w-full glass-input bg-zinc-200/40 p-3 rounded-2xl text-sm text-zinc-400 cursor-not-allowed font-medium pl-4">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-zinc-500 mb-2 uppercase">제조사</label>
+                    <input type="text" id="manufacturer" class="w-full glass-input p-3 rounded-2xl text-sm outline-none font-medium pl-4 shadow-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-zinc-500 mb-2 uppercase">모델명</label>
+                    <input type="text" id="modelName" class="w-full glass-input p-3 rounded-2xl text-sm outline-none font-medium pl-4 shadow-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-zinc-500 mb-2 uppercase">시리얼번호</label>
+                    <input type="text" id="serialNo" class="w-full glass-input p-3 rounded-2xl text-sm outline-none font-medium pl-4 shadow-sm">
+                </div>
+                <div id="desktopFields" class="hidden space-y-5 p-5 border border-white/60 rounded-2xl bg-white/30 backdrop-blur-md">
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-500 mb-2 uppercase">HDD 시리얼</label>
+                        <input type="text" id="hddSerial" class="w-full glass-input p-3 rounded-2xl text-sm outline-none font-medium pl-4 shadow-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-zinc-500 mb-2 uppercase">SSD 시리얼</label>
+                        <input type="text" id="ssdSerial" class="w-full glass-input p-3 rounded-2xl text-sm outline-none font-medium pl-4 shadow-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-zinc-500 mb-2 uppercase">사용자</label>
+                    <input type="text" id="userName" class="w-full glass-input p-3 rounded-2xl text-sm outline-none font-medium pl-4 shadow-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-zinc-500 mb-2 uppercase">사용장소</label>
+                    <div class="relative w-full" id="custom-location">
+                        <button type="button" onclick="toggleCustomDropdown('location', event)" class="w-full glass-input p-3 rounded-2xl text-sm text-zinc-700 outline-none font-medium flex items-center justify-between shadow-sm">
+                            <span id="label-location">선택하세요</span>
+                            <span class="arrow text-xs text-zinc-500 transition-transform duration-200">▼</span>
+                        </button>
+                        <div id="dropdown-location" class="hidden absolute left-0 mt-2 w-full bg-white/95 backdrop-blur-2xl border border-zinc-200 rounded-2xl shadow-2xl z-50 overflow-hidden">
+                            <div class="py-1">
+                                <div onclick="selectCustomOption('location', '현대 1017', '현대 1017'); toggleExternal();" class="px-4 py-2.5 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">현대 1017</div>
+                                <div onclick="selectCustomOption('location', '현대 1018', '현대 1018'); toggleExternal();" class="px-4 py-2.5 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">현대 1018</div>
+                                <div onclick="selectCustomOption('location', '현대 1120', '현대 1120'); toggleExternal();" class="px-4 py-2.5 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">현대 1120</div>
+                                <div onclick="selectCustomOption('location', '외부', '외부'); toggleExternal();" class="px-4 py-2.5 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">외부</div>
+                            </div>
+                        </div>
+                        <input type="hidden" id="location" value="">
+                    </div>
+                    <input type="text" id="externalDetail" placeholder="업체명(지역) 작성" class="hidden mt-3 w-full glass-input p-3 rounded-2xl text-sm outline-none font-medium pl-4 shadow-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-zinc-500 mb-2 uppercase">프로젝트명</label>
+                    <div class="relative w-full" id="custom-project">
+                        <button type="button" onclick="toggleCustomDropdown('project', event)" class="w-full glass-input p-3 rounded-2xl text-sm text-zinc-700 outline-none font-medium flex items-center justify-between shadow-sm">
+                            <span id="label-project">해당없음</span>
+                            <span class="arrow text-xs text-zinc-500 transition-transform duration-200">▼</span>
+                        </button>
+                        <div id="dropdown-project" class="hidden absolute left-0 mt-2 w-full bg-white/95 backdrop-blur-2xl border border-zinc-200 rounded-2xl shadow-2xl z-50 overflow-hidden">
+                            <div class="py-1">
+                                <div onclick="selectCustomOption('project', '해당없음', '해당없음'); toggleProject();" class="px-4 py-2.5 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">해당없음</div>
+                                <div onclick="selectCustomOption('project', '직접입력', '직접입력'); toggleProject();" class="px-4 py-2.5 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">직접입력</div>
+                            </div>
+                        </div>
+                        <input type="hidden" id="project" value="해당없음">
+                    </div>
+                    <input type="text" id="projectDetail" placeholder="프로젝트 명 입력" class="hidden mt-3 w-full glass-input p-3 rounded-2xl text-sm outline-none font-medium pl-4 shadow-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-zinc-500 mb-2 uppercase">상태</label>
+                    <div class="relative w-full" id="custom-status">
+                        <button type="button" onclick="toggleCustomDropdown('status', event)" class="w-full glass-input p-3 rounded-2xl text-sm text-zinc-700 outline-none font-medium flex items-center justify-between shadow-sm">
+                            <span id="label-status">🟢 사용중</span>
+                            <span class="arrow text-xs text-zinc-500 transition-transform duration-200">▼</span>
+                        </button>
+                        <div id="dropdown-status" class="hidden absolute left-0 mt-2 w-full bg-white/95 backdrop-blur-2xl border border-zinc-200 rounded-2xl shadow-2xl z-50 overflow-hidden">
+                            <div class="py-1">
+                                <div onclick="selectCustomOption('status', '사용중', '🟢 사용중')" class="px-4 py-2.5 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">🟢 사용중</div>
+                                <div onclick="selectCustomOption('status', '미사용', '🟡 미사용')" class="px-4 py-2.5 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">🟡 미사용</div>
+                                <div onclick="selectCustomOption('status', '폐기예정', '🔴 폐기예정')" class="px-4 py-2.5 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">🔴 폐기예정</div>
+                                <div onclick="selectCustomOption('status', '분실', '🔵 분실')" class="px-4 py-2.5 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">🔵 분실</div>
+                                <div onclick="selectCustomOption('status', '납품용', '🩷 납품용')" class="px-4 py-2.5 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">🩷 납품용</div>
+                            </div>
+                        </div>
+                        <input type="hidden" id="status" value="사용중">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-zinc-500 mb-2 uppercase">비고</label>
+                    <textarea id="note" rows="3" class="w-full glass-input p-3 rounded-2xl text-sm outline-none resize-none font-medium pl-4 pt-3 shadow-sm"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-zinc-500 mb-2 uppercase">발주담당자</label>
+                    <input type="text" id="manager" class="w-full glass-input p-3 rounded-2xl text-sm outline-none font-medium pl-4 shadow-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-zinc-500 mb-2 uppercase">구입일자</label>
+                    <input type="date" id="purchaseDate" class="w-full glass-input p-3 rounded-2xl text-sm text-zinc-700 outline-none font-medium pl-4 shadow-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-zinc-500 mb-2 uppercase">취득가액 (원)</label>
+                    <input type="number" id="price" class="w-full glass-input p-3 rounded-2xl text-sm outline-none font-medium pl-4 shadow-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-zinc-500 mb-2 uppercase">구입처</label>
+                    <input type="text" id="vendor" class="w-full glass-input p-3 rounded-2xl text-sm outline-none font-medium pl-4 shadow-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-zinc-500 mb-2 uppercase">결제방법</label>
+                    <div class="relative w-full" id="custom-payment">
+                        <button type="button" onclick="toggleCustomDropdown('payment', event)" class="w-full glass-input p-3 rounded-2xl text-sm text-zinc-700 outline-none font-medium flex items-center justify-between shadow-sm">
+                            <span id="label-payment">선택하세요</span>
+                            <span class="arrow text-xs text-zinc-500 transition-transform duration-200">▼</span>
+                        </button>
+                        <div id="dropdown-payment" class="hidden absolute left-0 mt-2 w-full bg-white/95 backdrop-blur-2xl border border-zinc-200 rounded-2xl shadow-2xl z-50 overflow-hidden">
+                            <div class="py-1">
+                                <div onclick="selectCustomOption('payment', '카드결제', '카드결제')" class="px-4 py-2.5 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">카드결제</div>
+                                <div onclick="selectCustomOption('payment', '계좌이체', '계좌이체')" class="px-4 py-2.5 text-sm text-zinc-700 hover:bg-blue-500 hover:text-white cursor-pointer transition">계좌이체</div>
+                            </div>
+                        </div>
+                        <input type="hidden" id="payment" value="">
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div class="px-8 py-5 border-t border-zinc-200 bg-white/40 flex justify-end gap-3">
+            <button onclick="tryClosePanel()" class="px-5 py-3 rounded-2xl bg-zinc-200 hover:bg-zinc-300 border-b-4 border-zinc-300 text-sm font-bold text-zinc-700 active:translate-y-1 active:border-b-0">취소</button>
+            <button onclick="saveAsset()" class="duo-btn-blue px-6 py-3 text-white font-extrabold text-sm">저장하기</button>
+        </div>
+    </div>
+
+    <script>
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwsqrC6hd9GLZX7POHAlfNVg1SUn-kbge1_0YKXyCvbca0UVYDfkAiIuObK2zGRD4ZK/exec";
+        
+        function getAdminAccounts() {
+            let accounts = JSON.parse(localStorage.getItem("admin_accounts"));
+            if (!accounts) {
+                accounts = {
+                    "limjh": { pw: "limjh@2026!", role: "super" }
+                };
+                localStorage.setItem("admin_accounts", JSON.stringify(accounts));
+            }
+            return accounts;
+        }
+
+        let allAssets = [];
+        let currentCategory = 'ALL';
+        let isEditMode = false;
+
+        window.onload = function() {
+            checkLoginStatus();
+        };
+
+        function checkLoginStatus() {
+            const loggedInUser = sessionStorage.getItem("currentAdmin");
+            const accounts = getAdminAccounts();
+
+            if (loggedInUser && accounts[loggedInUser]) {
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('desktopAdminBadge').innerText = `👤 ${loggedInUser} 님 접속중`;
+                document.getElementById('mobileAdminBadge').innerText = `👤 ${loggedInUser}`;
+
+                const configMenu = document.getElementById('adminConfigMenu');
+                if (loggedInUser === 'limjh' || accounts[loggedInUser].role === 'super') {
+                    configMenu.classList.remove('hidden');
+                } else {
+                    configMenu.classList.add('hidden');
+                }
+
+                fetchAssets();
+            } else {
+                document.getElementById('loginScreen').classList.remove('hidden');
+            }
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            const idInput = document.getElementById('loginId').value.trim();
+            const pwInput = document.getElementById('loginPw').value.trim();
+            const errorEl = document.getElementById('loginError');
+            const accounts = getAdminAccounts();
+
+            if (accounts[idInput] && accounts[idInput].pw === pwInput) {
+                sessionStorage.setItem("currentAdmin", idInput);
+                errorEl.classList.add('hidden');
+                checkLoginStatus();
+            } else {
+                errorEl.classList.remove('hidden');
+            }
+        }
+
+        function handleLogout() {
+            if (confirm("로그아웃 하시겠습니까?")) {
+                sessionStorage.removeItem("currentAdmin");
+                location.reload();
+            }
+        }
+
+        function openAdminModal() {
+            toggleMenu();
+            renderAdminList();
+            const backdrop = document.getElementById('adminModalBackdrop');
+            backdrop.classList.remove('hidden');
+            setTimeout(() => { backdrop.classList.add('show'); }, 10);
+        }
+
+        function closeAdminModal() {
+            const backdrop = document.getElementById('adminModalBackdrop');
+            backdrop.classList.remove('show');
+            setTimeout(() => {
+                backdrop.classList.add('hidden');
+                document.getElementById('addAdminFormWrapper').classList.remove('open');
+                document.getElementById('addAdminToggleBtn').classList.remove('hidden');
+                document.getElementById('addAdminForm').reset();
+            }, 300);
+        }
+
+        function openDetailModal(rowJson) {
+            const data = JSON.parse(decodeURIComponent(rowJson));
+            currentSelectedAssetNo = data.assetNo;
+
+            document.getElementById('detailAssetTypeBadge').innerText = data.assetType || "자산";
+            document.getElementById('detailModalTitle').innerText = `${data.assetNo} 상세 정보`;
+            document.getElementById('d_timestamp').innerText = data.timestamp ? new Date(data.timestamp).toLocaleString() : '-';
+            document.getElementById('d_assetNo').innerText = data.assetNo || '-';
+            document.getElementById('d_model').innerText = `${data.manufacturer || '-'} / ${data.modelName || '-'}`;
+            document.getElementById('d_serialNo').innerText = data.serialNo || '-';
+            
+            const hddBox = document.getElementById('d_hddBox');
+            const ssdBox = document.getElementById('d_ssdBox');
+            if (data.assetType === '데스크탑') {
+                hddBox.classList.remove('hidden');
+                ssdBox.classList.remove('hidden');
+                document.getElementById('d_hddSerial').innerText = data.hddSerial || '-';
+                document.getElementById('d_ssdSerial').innerText = data.ssdSerial || '-';
+            } else {
+                hddBox.classList.add('hidden');
+                ssdBox.classList.add('hidden');
+            }
+
+            document.getElementById('d_userName').innerText = data.userName || '-';
+            document.getElementById('d_location').innerText = data.location || '-';
+            document.getElementById('d_project').innerText = data.project || '-';
+            document.getElementById('d_status').innerText = data.status || '-';
+            document.getElementById('d_manager').innerText = data.manager || '-';
+            
+            const detailPurchase = data.purchaseDate ? formatDateOnly(data.purchaseDate) : '-';
+            document.getElementById('d_purchase').innerText = `${detailPurchase} (${data.vendor || '-'})`;
+            document.getElementById('d_price').innerText = `${data.price ? Number(data.price).toLocaleString() + '원' : '-'} (${data.payment || '-'})`;
+            document.getElementById('d_note').innerText = data.note || '-';
+
+            const backdrop = document.getElementById('detailModalBackdrop');
+            backdrop.classList.remove('hidden');
+            setTimeout(() => { backdrop.classList.add('show'); }, 10);
+        }
+
+        function closeDetailModal() {
+            const backdrop = document.getElementById('detailModalBackdrop');
+            backdrop.classList.remove('show');
+            setTimeout(() => {
+                backdrop.classList.add('hidden');
+            }, 300);
+        }
+
+        function toggleAddAdminForm() {
+            const wrapper = document.getElementById('addAdminFormWrapper');
+            const btn = document.getElementById('addAdminToggleBtn');
+            
+            if (wrapper.classList.contains('open')) {
+                wrapper.classList.remove('open');
+                btn.classList.remove('hidden');
+            } else {
+                wrapper.classList.add('open');
+                btn.classList.add('hidden');
+            }
+        }
+
+        function renderAdminList() {
+            const accounts = getAdminAccounts();
+            const container = document.getElementById('adminListContainer');
+            container.innerHTML = '';
+
+            for (let id in accounts) {
+                const info = accounts[id];
+                const div = document.createElement('div');
+                div.className = "flex items-center justify-between p-3 bg-white/70 rounded-xl border border-white text-sm font-medium";
+                
+                let roleBadge = info.role === 'super' ? '<span class="text-xs bg-purple-100 text-purple-700 font-bold px-2 py-0.5 rounded-full">슈퍼관리자</span>' : '<span class="text-xs bg-blue-100 text-blue-700 font-bold px-2 py-0.5 rounded-full">일반관리자</span>';
+                let rightAction = id === 'limjh' ? '<span class="text-lg leading-none" title="슈퍼관리자">👑</span>' : `<button onclick="deleteAdmin('${id}')" class="text-xs bg-red-500 hover:bg-red-600 text-white font-bold px-2.5 py-1.5 rounded-lg transition">삭제</button>`;
+
+                div.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-zinc-800">${id}</span>
+                        ${roleBadge}
+                    </div>
+                    <div class="flex items-center">
+                        ${rightAction}
+                    </div>
+                `;
+                container.appendChild(div);
+            }
+        }
+
+        function addNewAdmin(event) {
+            event.preventDefault();
+            const newId = document.getElementById('newAdminId').value.trim();
+            const newPw = document.getElementById('newAdminPw').value.trim();
+            const newPwConfirm = document.getElementById('newAdminPwConfirm').value.trim();
+            const accounts = getAdminAccounts();
+
+            if (accounts[newId]) {
+                alert("이미 존재하는 관리자 아이디입니다.");
+                return;
+            }
+
+            if (newPw !== newPwConfirm) {
+                alert("비밀번호가 일치하지 않습니다. 다시 확인해주세요.");
+                return;
+            }
+
+            const pwRegex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[$@$!%*#?&])[A-Za-z\d$@$!%*#?&]{8,}$/;
+            if (!pwRegex.test(newPw)) {
+                alert("비밀번호는 영문, 숫자, 특수문자를 모두 포함하여 8자 이상으로 설정해야 합니다.");
+                return;
+            }
+
+            accounts[newId] = { pw: newPw, role: "normal" };
+            localStorage.setItem("admin_accounts", JSON.stringify(accounts));
+
+            document.getElementById('addAdminForm').reset();
+            toggleAddAdminForm();
+            renderAdminList();
+            alert(`[${newId}] 관리자가 성공적으로 등록되었습니다.`);
+        }
+
+        function deleteAdmin(id) {
+            if (confirm(`[${id}] 관리자 계정을 삭제하시겠습니까?`)) {
+                let accounts = getAdminAccounts();
+                delete accounts[id];
+                localStorage.setItem("admin_accounts", JSON.stringify(accounts));
+                renderAdminList();
+            }
+        }
+
+        function toggleCustomDropdown(id, event) {
+            event.stopPropagation();
+            const dropdown = document.getElementById(`dropdown-${id}`);
+            const container = document.getElementById(`custom-${id}`);
+            const arrow = container.querySelector('.arrow');
+            
+            document.querySelectorAll('[id^="dropdown-"]').forEach(el => {
+                if (el.id !== `dropdown-${id}`) {
+                    el.classList.add('hidden');
+                    const otherContainer = el.closest('.relative');
+                    if (otherContainer) {
+                        const otherArrow = otherContainer.querySelector('.arrow');
+                        if (otherArrow) otherArrow.style.transform = 'rotate(0deg)';
+                    }
+                }
+            });
+
+            const isOpen = !dropdown.classList.contains('hidden');
+            if (isOpen) {
+                dropdown.classList.add('hidden');
+                arrow.style.transform = 'rotate(0deg)';
+            } else {
+                dropdown.classList.remove('hidden');
+                arrow.style.transform = 'rotate(180deg)';
+            }
+        }
+
+        function selectCustomOption(id, value, text) {
+            document.getElementById(id).value = value;
+            document.getElementById(`label-${id}`).innerText = text;
+            const dropdown = document.getElementById(`dropdown-${id}`);
+            dropdown.classList.add('hidden');
+            const container = document.getElementById(`custom-${id}`);
+            const arrow = container.querySelector('.arrow');
+            if (arrow) arrow.style.transform = 'rotate(0deg)';
+        }
+
+        function closeAllCustomDropdowns(event) {
+            if (!event.target.closest('[id^="custom-"]')) {
+                document.querySelectorAll('[id^="dropdown-"]').forEach(el => {
+                    el.classList.add('hidden');
+                });
+                document.querySelectorAll('.arrow').forEach(arrow => {
+                    arrow.style.transform = 'rotate(0deg)';
+                });
+            }
+        }
+
+        function showLoader(text = "처리 중입니다.") {
+            document.getElementById('loaderText').innerText = text;
+            document.getElementById('globalLoader').classList.remove('hidden');
+        }
+
+        function hideLoader() {
+            document.getElementById('globalLoader').classList.add('hidden');
+        }
+
+        function fetchAssets() {
+            fetch(SCRIPT_URL)
+                .then(res => res.json())
+                .then(data => {
+                    allAssets = data;
+                    applyFilterAndSearch();
+                    document.getElementById('loading').classList.add('hidden');
+                })
+                .catch(() => {
+                    document.getElementById('loading').innerHTML = `<div class="text-4xl">😢</div><span>데이터를 불러오는 데 실패했습니다.</span>`;
+                });
+        }
+
+        function formatDateOnly(dateString) {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            if (isNaN(date.getTime())) {
+                const cleanStr = dateString.split('T')[0];
+                const parts = cleanStr.split('-');
+                if (parts.length === 3) {
+                    return `${parts[0]}. ${parseInt(parts[1], 10)}. ${parseInt(parts[2], 10)}.`;
+                }
+                return dateString;
+            }
+            const y = date.getFullYear();
+            const m = date.getMonth() + 1;
+            const d = date.getDate();
+            return `${y}. ${m}. ${d}.`;
+        }
+
+        function renderTable(assets) {
+            const tbody = document.getElementById('assetTableBody');
+            tbody.innerHTML = '';
+            if (assets.length === 0) {
+                document.getElementById('tableContainer').classList.add('hidden');
+                document.getElementById('emptyView').classList.remove('hidden');
+            } else {
+                document.getElementById('tableContainer').classList.remove('hidden');
+                document.getElementById('emptyView').classList.add('hidden');
+                assets.forEach(row => {
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-white/30 transition";
+                    const rowJson = encodeURIComponent(JSON.stringify(row));
+                    
+                    let statusHtml = row.status || '';
+                    if (statusHtml.includes('사용중')) {
+                        statusHtml = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100/80 text-emerald-700 font-bold text-xs"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>${row.status}</span>`;
+                    } else if (statusHtml.includes('미사용')) {
+                        statusHtml = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100/80 text-amber-700 font-bold text-xs"><span class="w-2 h-2 rounded-full bg-amber-500"></span>${row.status}</span>`;
+                    } else if (statusHtml.includes('폐기예정')) {
+                        statusHtml = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100/80 text-rose-700 font-bold text-xs"><span class="w-2 h-2 rounded-full bg-rose-500"></span>${row.status}</span>`;
+                    } else if (statusHtml.includes('분실')) {
+                        statusHtml = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-100/80 text-blue-700 font-bold text-xs"><span class="w-2 h-2 rounded-full bg-blue-500"></span>${row.status}</span>`;
+                    } else if (statusHtml.includes('납품용')) {
+                        statusHtml = `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pink-100/80 text-pink-700 font-bold text-xs"><span class="w-2 h-2 rounded-full bg-pink-500"></span>${row.status}</span>`;
+                    }
+
+                    const shortTimestamp = row.timestamp ? formatDateOnly(row.timestamp) : '';
+                    const shortPurchaseDate = row.purchaseDate ? formatDateOnly(row.purchaseDate) : '';
+
+                    tr.innerHTML = `
+                        <td class="p-4 text-xs text-zinc-500 whitespace-nowrap">${shortTimestamp}</td>
+                        <td class="p-4 font-bold text-blue-600 whitespace-nowrap cursor-pointer hover:underline" onclick="openDetailModal('${rowJson}')">${row.assetNo || ''}</td>
+                        <td class="p-4 whitespace-nowrap">${row.assetType || ''}</td>
+                        <td class="p-4 whitespace-nowrap">${row.manufacturer || ''}</td>
+                        <td class="p-4 whitespace-nowrap">${row.modelName || ''}</td>
+                        <td class="p-4 whitespace-nowrap">${row.serialNo || ''}</td>
+                        <td class="p-4 whitespace-nowrap">${row.hddSerial || ''}</td>
+                        <td class="p-4 whitespace-nowrap">${row.ssdSerial || ''}</td>
+                        <td class="p-4 whitespace-nowrap">${row.userName || ''}</td>
+                        <td class="p-4 whitespace-nowrap">${row.location || ''}</td>
+                        <td class="p-4 whitespace-nowrap">${row.project || ''}</td>
+                        <td class="p-4 whitespace-nowrap">${statusHtml}</td>
+                        <td class="p-4">${row.note || ''}</td>
+                        <td class="p-4 whitespace-nowrap">${row.manager || ''}</td>
+                        <td class="p-4 whitespace-nowrap">${shortPurchaseDate}</td>
+                        <td class="p-4 whitespace-nowrap">${row.price ? Number(row.price).toLocaleString() + '원' : ''}</td>
+                        <td class="p-4 whitespace-nowrap">${row.vendor || ''}</td>
+                        <td class="p-4 whitespace-nowrap">${row.payment || ''}</td>
+                        <td class="p-4 text-center whitespace-nowrap space-x-1">
+                            <button onclick="openEditPanel('${rowJson}')" class="duo-btn-green px-3 py-1.5 text-white text-xs font-bold">수정</button>
+                            <button onclick="deleteAsset('${row.assetNo}')" class="duo-btn-red px-3 py-1.5 text-white text-xs font-bold">삭제</button>
+                        </td>`;
+                    tbody.appendChild(tr);
+                });
+            }
+        }
+
+        function toggleMenu() {
+            const m = document.getElementById('menuPanel');
+            m.classList.toggle('open');
+            document.getElementById('menuBackdrop').classList.toggle('hidden');
+        }
+
+        function filterAsset(type) {
+            toggleMenu();
+            currentCategory = type;
+            document.getElementById('pageTitle').innerText = type === 'ALL' ? "㈜우진지앤에스 자산관리 시스템" : `${type} 자산 목록`;
+            applyFilterAndSearch();
+        }
+
+        function handleSearch() {
+            applyFilterAndSearch();
+        }
+
+        function applyFilterAndSearch() {
+            const field = document.getElementById('searchField').value;
+            const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
+            
+            const codeMap = { "모니터": "MN", "데스크탑": "DT", "노트북": "NT", "외장하드": "EH", "NAS": "NA", "서버": "SV", "기타": "ET" };
+            const targetCode = codeMap[currentCategory] || currentCategory;
+
+            let result = currentCategory === 'ALL' ? allAssets : allAssets.filter(i => i.assetType === currentCategory || i.assetType === targetCode);
+
+            if (keyword !== "") {
+                result = result.filter(item => {
+                    if (field === 'all') {
+                        return (
+                            (item.assetNo && item.assetNo.toLowerCase().includes(keyword)) ||
+                            (item.modelName && item.modelName.toLowerCase().includes(keyword)) ||
+                            (item.userName && item.userName.toLowerCase().includes(keyword)) ||
+                            (item.manufacturer && item.manufacturer.toLowerCase().includes(keyword)) ||
+                            (item.serialNo && item.serialNo.toLowerCase().includes(keyword))
+                        );
+                    } else {
+                        const val = item[field];
+                        return val && val.toLowerCase().includes(keyword);
+                    }
+                });
+            }
+
+            renderTable(result);
+        }
+
+        function deleteAsset(assetNo) {
+            if(!confirm(`[${assetNo}] 자산을 정말 삭제하시겠습니까?`)) return;
+
+            showLoader("자산을 삭제하는 중입니다.");
+
+            fetch(SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `action=delete&assetNo=${encodeURIComponent(assetNo)}`
+            })
+            .then(() => {
+                setTimeout(() => {
+                    fetchAssets();
+                    hideLoader();
+                }, 1200);
+            })
+            .catch(err => {
+                console.error(err);
+                hideLoader();
+                alert("삭제 중 오류가 발생했습니다.");
+            });
+        }
+
+        function openPanel(mode, data = null) {
+            isEditMode = (mode === 'edit');
+            const panelTitle = document.getElementById('panelTitle');
+            const codeInput = document.getElementById('assetCode');
+
+            if (isEditMode && data) {
+                panelTitle.innerText = "✏️ 자산 정보 수정";
+                
+                selectCustomOption('assetType', data.assetType || "", data.assetType || "선택하세요");
+                codeInput.value = data.assetNo || "";
+                document.getElementById('manufacturer').value = data.manufacturer || "";
+                document.getElementById('modelName').value = data.modelName || "";
+                document.getElementById('serialNo').value = data.serialNo || "";
+                document.getElementById('userName').value = data.userName || "";
+                
+                let locVal = data.location || "";
+                let extVal = "";
+                if (locVal.startsWith('외부')) {
+                    locVal = '외부';
+                    const match = data.location.match(/\((.*?)\)/);
+                    extVal = match ? match[1] : "";
+                }
+                selectCustomOption('location', locVal, locVal || "선택하세요");
+                const extField = document.getElementById('externalDetail');
+                if (locVal === '외부') {
+                    extField.classList.remove('hidden');
+                    extField.value = extVal;
+                } else {
+                    extField.classList.add('hidden');
+                    extField.value = "";
+                }
+
+                let projVal = data.project || "해당없음";
+                let projDetailVal = "";
+                const standardProjects = ["해당없음"];
+                if (projVal && !standardProjects.includes(projVal)) {
+                    projDetailVal = projVal;
+                    projVal = "직접입력";
+                }
+                selectCustomOption('project', projVal, projVal);
+                const projField = document.getElementById('projectDetail');
+                if (projVal === '직접입력') {
+                    projField.classList.remove('hidden');
+                    projField.value = projDetailVal;
+                } else {
+                    projField.classList.add('hidden');
+                    projField.value = "";
+                }
+
+                const statusMap = { "사용중": "🟢 사용중", "미사용": "🟡 미사용", "폐기예정": "🔴 폐기예정", "분실": "🔵 분실", "납품용": "🩷 납품용" };
+                selectCustomOption('status', data.status || "사용중", statusMap[data.status] || "🟢 사용중");
+
+                document.getElementById('note').value = data.note || "";
+                document.getElementById('manager').value = data.manager || "";
+                document.getElementById('purchaseDate').value = data.purchaseDate ? data.purchaseDate.split('T')[0] : "";
+                document.getElementById('price').value = data.price || "";
+                document.getElementById('vendor').value = data.vendor || "";
+                selectCustomOption('payment', data.payment || "", data.payment || "선택하세요");
+
+                document.getElementById('desktopFields').classList.toggle('hidden', data.assetType !== '데스크탑');
+                document.getElementById('hddSerial').value = data.hddSerial || "";
+                document.getElementById('ssdSerial').value = data.ssdSerial || "";
+
+                codeInput.readOnly = true;
+                codeInput.classList.add('cursor-not-allowed', 'opacity-60');
+            } else {
+                panelTitle.innerText = "✨ 새로운 자산 등록";
+                document.getElementById('assetForm').reset();
+                selectCustomOption('assetType', '', '선택하세요');
+                selectCustomOption('location', '', '선택하세요');
+                selectCustomOption('project', '해당없음', '해당없음');
+                selectCustomOption('status', '사용중', '🟢 사용중');
+                selectCustomOption('payment', '', '선택하세요');
+                document.getElementById('desktopFields').classList.add('hidden');
+                document.getElementById('externalDetail').classList.add('hidden');
+                document.getElementById('projectDetail').classList.add('hidden');
+                codeInput.value = "";
+                codeInput.readOnly = true;
+                codeInput.classList.remove('cursor-not-allowed', 'opacity-60');
+            }
+
+            document.getElementById('backdrop').classList.remove('hidden');
+            setTimeout(() => { document.getElementById('slidePanel').classList.add('open'); }, 10);
+        }
+
+        function openEditPanel(rowJson) {
+            const data = JSON.parse(decodeURIComponent(rowJson));
+            openPanel('edit', data);
+        }
+
+        function closePanel() { 
+            document.getElementById('slidePanel').classList.remove('open'); 
+            setTimeout(() => { 
+                document.getElementById('backdrop').classList.add('hidden'); 
+                document.getElementById('assetForm').reset(); 
+                document.getElementById('desktopFields').classList.add('hidden'); 
+                document.getElementById('externalDetail').classList.add('hidden'); 
+                document.getElementById('projectDetail').classList.add('hidden'); 
+                document.getElementById('assetCode').value = ""; 
+                isEditMode = false;
+            }, 300); 
+        }
+
+        function hasFormChanged() {
+            if (isEditMode) return true; 
+
+            const assetType = document.getElementById('assetType').value;
+            const manufacturer = document.getElementById('manufacturer').value.trim();
+            const modelName = document.getElementById('modelName').value.trim();
+            const serialNo = document.getElementById('serialNo').value.trim();
+            const userName = document.getElementById('userName').value.trim();
+            const location = document.getElementById('location').value;
+            const project = document.getElementById('project').value;
+            const note = document.getElementById('note').value.trim();
+            const manager = document.getElementById('manager').value.trim();
+            const purchaseDate = document.getElementById('purchaseDate').value;
+            const price = document.getElementById('price').value.trim();
+            const vendor = document.getElementById('vendor').value.trim();
+            const payment = document.getElementById('payment').value;
+
+            if (assetType !== "" || manufacturer !== "" || modelName !== "" || serialNo !== "" || 
+                userName !== "" || location !== "" || (project !== "" && project !== "해당없음") || 
+                note !== "" || manager !== "" || purchaseDate !== "" || price !== "" || 
+                vendor !== "" || payment !== "") {
+                return true;
+            }
+            return false;
+        }
+
+        function tryClosePanel() { 
+            if (hasFormChanged()) {
+                if (confirm("작성 중인 내용이 있습니다. 취소하시겠습니까?")) {
+                    closePanel();
+                }
+            } else {
+                closePanel();
+            }
+        }
+        
+        function updateAssetCode() { 
+            if (isEditMode) return;
+            const type = document.getElementById('assetType').value; 
+            const codeMap = { "모니터": "MN", "데스크탑": "DT", "노트북": "NT", "외장하드": "EH", "NAS": "NA", "서버": "SV", "기타": "ET" };
+            const prefix = codeMap[type] || "";
+            
+            if (!prefix) {
+                document.getElementById('assetCode').value = "";
+                document.getElementById('desktopFields').classList.add('hidden');
+                return;
+            }
+
+            let maxSeq = 0;
+            allAssets.forEach(item => {
+                if (item.assetNo && item.assetNo.startsWith(prefix + "-")) {
+                    const parts = item.assetNo.split("-");
+                    const seq = parseInt(parts[1], 10);
+                    if (!isNaN(seq) && seq > maxSeq) {
+                        maxSeq = seq;
+                    }
+                }
+            });
+
+            const nextSeq = String(maxSeq + 1).padStart(4, '0');
+            document.getElementById('assetCode').value = `${prefix}-${nextSeq}`;
+            document.getElementById('desktopFields').classList.toggle('hidden', type !== '데스크탑'); 
+        }
+
+        function toggleExternal() { document.getElementById('externalDetail').classList.toggle('hidden', document.getElementById('location').value !== '외부'); }
+        function toggleProject() { document.getElementById('projectDetail').classList.toggle('hidden', document.getElementById('project').value !== '직접입력'); }
+
+        function saveAsset() {
+            const f = document.getElementById('assetForm');
+            if(!f.assetType.value) { alert("자산종류를 선택해주세요."); return; }
+
+            showLoader(isEditMode ? "자산 정보를 수정하는 중입니다." : "새로운 자산을 등록하는 중입니다.");
+
+            const data = {
+                action: isEditMode ? 'update' : 'create',
+                assetNo: f.assetCode.value, 
+                assetType: f.assetType.value, 
+                manufacturer: f.manufacturer.value,
+                modelName: f.modelName.value, 
+                serialNo: f.serialNo.value, 
+                hddSerial: f.hddSerial.value,
+                ssdSerial: f.ssdSerial.value, 
+                userName: f.userName.value, 
+                location: f.location.value === '외부' ? `외부(${document.getElementById('externalDetail').value})` : f.location.value,
+                project: f.project.value === '직접입력' ? document.getElementById('projectDetail').value : f.project.value, 
+                status: f.status.value,
+                note: f.note.value, 
+                manager: f.manager.value, 
+                purchaseDate: f.purchaseDate.value,
+                price: f.price.value, 
+                vendor: f.vendor.value, 
+                payment: f.payment.value
+            };
+
+            const body = Object.keys(data).map(k => encodeURIComponent(k) + '=' + encodeURIComponent(data[k])).join('&');
+            fetch(SCRIPT_URL, { 
+                method: 'POST', 
+                mode: 'no-cors', 
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, 
+                body: body 
+            })
+            .then(() => {
+                closePanel();
+                setTimeout(() => {
+                    fetchAssets();
+                    hideLoader();
+                }, 1200);
+            })
+            .catch(err => {
+                console.error(err);
+                hideLoader();
+                alert("저장 중 오류가 발생했습니다.");
+            });
+        }
+    </script>
+</body>
+</html>
